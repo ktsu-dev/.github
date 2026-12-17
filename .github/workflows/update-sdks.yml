@@ -120,6 +120,14 @@ jobs:
       # The push goes to the branch this run checked out, which on a schedule is the default
       # branch. Reading it from the ref rather than hardcoding `main` keeps the workflow
       # correct in a repository whose default branch is named anything else.
+      #
+      # The verification build takes up to twenty minutes, and a `[bot][skip ci] Update Metadata`
+      # commit can land on the branch meanwhile. A bare push is then rejected, so the push moves
+      # onto the new tip and tries again, as update-readme.yml does (ktsu-dev/.github#55, #64).
+      # Unlike there, a conflict is not resolved in this run's favour: it means a file this run
+      # pinned also changed on the branch (a Dependabot SDK bump, say), so the versions that were
+      # built and tested are no longer the ones that would land. The run fails and pushes nothing,
+      # and the next run starts from the new tip.
       - name: Commit and push
         if: steps.update.outputs.changed == 'true'
         shell: pwsh
@@ -130,7 +138,23 @@ jobs:
           git add -A
           $message = "Pin ktsu SDKs to one version`n`n$env:SUMMARY`n`nBuilt and tested by $env:RUN_URL"
           git commit -m $message
-          git push origin "HEAD:$env:GITHUB_REF_NAME"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            git push origin "HEAD:$env:GITHUB_REF_NAME"
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+
+            Write-Host "Push rejected (attempt $attempt), rebasing onto origin/$env:GITHUB_REF_NAME"
+            git pull --rebase origin "$env:GITHUB_REF_NAME"
+            if ($LASTEXITCODE -ne 0) {
+              git rebase --abort
+              Write-Host "::error::$env:GITHUB_REF_NAME changed a file this run pinned while it was building. Nothing was pushed. The next run starts from the new tip."
+              exit 1
+            }
+          }
+
+          Write-Host "::error::Could not push the SDK pins after 3 attempts"
+          exit 1
 
       - name: Summary
         if: always()
