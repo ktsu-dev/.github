@@ -98,14 +98,7 @@ function Test-Case {
 		$problem = "expected classification to fail; it selected '$($r.Stack)'."
 	}
 
-	if ($problem) {
-		$script:Failures++
-		Write-Host "FAIL  $Name" -ForegroundColor Red
-		Write-Host "      $problem" -ForegroundColor Red
-		Write-Host "      $($r.Output.Trim() -replace "`n", "`n      ")" -ForegroundColor Red
-		return
-	}
-	Write-Host "ok    $Name" -ForegroundColor Green
+	Write-CaseResult -Name $Name -Problem $problem -Detail $r.Output
 }
 
 Test-Case -Name 'a commit that has global.json, as the default branch does, is .NET' `

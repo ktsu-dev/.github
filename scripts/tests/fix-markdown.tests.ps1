@@ -99,14 +99,7 @@ function Test-Case {
 	try {
 		$result = Invoke-FixMarkdown -Fixture $fixture
 		$problem = & $Assertion $fixture $result
-		if ($problem) {
-			$script:Failures++
-			Write-Host "FAIL  $Name" -ForegroundColor Red
-			Write-Host "      $problem" -ForegroundColor Red
-			Write-Host "      output: $($result.Output -replace "`n", "`n      ")" -ForegroundColor Red
-			return
-		}
-		Write-Host "ok    $Name" -ForegroundColor Green
+		Write-CaseResult -Name $Name -Problem $problem -Detail "output: $($result.Output)"
 	}
 	finally {
 		Remove-Item -LiteralPath $fixture.Root -Recurse -Force

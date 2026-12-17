@@ -189,14 +189,7 @@ function Test-Case {
 	try {
 		$result = Invoke-GetRepos -Api $api
 		$problem = & $Assertion $result $api
-		if ($problem) {
-			$script:Failures++
-			Write-Host "FAIL  $Name" -ForegroundColor Red
-			Write-Host "      $problem" -ForegroundColor Red
-			Write-Host "      output: $($result.Output -replace "`n", "`n      ")" -ForegroundColor Red
-			return
-		}
-		Write-Host "ok    $Name" -ForegroundColor Green
+		Write-CaseResult -Name $Name -Problem $problem -Detail "output: $($result.Output)"
 	}
 	finally {
 		Stop-StubApi -Api $api

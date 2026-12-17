@@ -68,14 +68,7 @@ function Test-Case {
 	elseif (-not $ShouldPass -and $r.Code -eq 0) { $problem = 'expected the check to fail; it passed.' }
 	elseif ($Mentions -and $r.Output -notmatch [regex]::Escape($Mentions)) { $problem = "the output does not mention '$Mentions'." }
 
-	if ($problem) {
-		$script:Failures++
-		Write-Host "FAIL  $Name" -ForegroundColor Red
-		Write-Host "      $problem" -ForegroundColor Red
-		Write-Host "      $($r.Output.Trim() -replace "`n", "`n      ")" -ForegroundColor Red
-		return
-	}
-	Write-Host "ok    $Name" -ForegroundColor Green
+	Write-CaseResult -Name $Name -Problem $problem -Detail $r.Output
 }
 
 $dispatcher = '.github/workflows/ci-shared.yml'

@@ -136,13 +136,7 @@ function Test-Case {
 
 	$script:Count++
 	$problem = & $Assertion
-	if ($problem) {
-		$script:Failures++
-		Write-Host "FAIL  $Name" -ForegroundColor Red
-		Write-Host "      $problem" -ForegroundColor Red
-		return
-	}
-	Write-Host "ok    $Name" -ForegroundColor Green
+	Write-CaseResult -Name $Name -Problem $problem
 }
 
 function Get-RunProblem {

@@ -7,7 +7,8 @@
 
 		. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
 
-	It defines Invoke-Git, Write-File, Get-RunBlock, Assert-Case and Complete-Tests. The name does
+	It defines Invoke-Git, Write-File, Get-RunBlock, Write-CaseResult, Assert-Case and
+	Complete-Tests. The name does
 	not end in .tests.ps1, so script-tests.yml does not run this file on its own.
 #>
 
@@ -44,6 +45,21 @@ function Get-RunBlock {
 	return ($body -join "`n") + "`n"
 }
 
+# Prints one case's result and counts it as failed when $Problem is set. $Detail, when given, is
+# printed indented under the problem.
+function Write-CaseResult {
+	param([string]$Name, [string]$Problem, [string]$Detail)
+
+	if (-not $Problem) {
+		Write-Host "ok    $Name" -ForegroundColor Green
+		return
+	}
+	$script:Failures++
+	Write-Host "FAIL  $Name" -ForegroundColor Red
+	Write-Host "      $Problem" -ForegroundColor Red
+	if ($Detail) { Write-Host "      $($Detail.Trim() -replace "`n", "`n      ")" -ForegroundColor Red }
+}
+
 # Counts one case and runs $Assertion on $Result, which carries Code and Output. The assertion
 # returns nothing when the case holds, or a sentence saying what went wrong.
 function Assert-Case {
@@ -51,14 +67,7 @@ function Assert-Case {
 
 	$script:Count++
 	$problem = & $Assertion $Result
-	if ($problem) {
-		$script:Failures++
-		Write-Host "FAIL  $Name" -ForegroundColor Red
-		Write-Host "      $problem" -ForegroundColor Red
-		Write-Host "      exit $($Result.Code); output:`n      $($Result.Output.Trim() -replace "`n", "`n      ")" -ForegroundColor Red
-		return
-	}
-	Write-Host "ok    $Name" -ForegroundColor Green
+	Write-CaseResult -Name $Name -Problem $problem -Detail "exit $($Result.Code); output:`n$($Result.Output.Trim())"
 }
 
 # Prints the summary and ends the calling script, with exit code 1 when any case failed.
