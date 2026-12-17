@@ -23,6 +23,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
+
 $script:WorkflowDir = Join-Path $PSScriptRoot '..' '..' '.github' 'workflows' | Resolve-Path
 # Each pipeline, with the step that builds what Validate Package packs and, where the pipeline has
 # one, the step that releases afterwards.
@@ -60,19 +62,7 @@ function Get-StepScript {
 	$step = Get-StepLines -Name $script:StepName
 	if (-not $step) { throw "No '$script:StepName' step in $script:Workflow." }
 
-	$start = -1
-	for ($i = 0; $i -lt $step.Count; $i++) {
-		if ($step[$i] -match '^(\s*)run: \|\s*$') { $start = $i + 1; $indent = $Matches[1].Length; break }
-	}
-	if ($start -lt 0) { throw "The '$script:StepName' step has no 'run: |' block." }
-
-	$body = @()
-	for ($i = $start; $i -lt $step.Count; $i++) {
-		$line = $step[$i]
-		if ($line.Trim() -and ($line.Length - $line.TrimStart().Length) -le $indent) { break }
-		$body += if ($line.Length -gt $indent + 2) { $line.Substring($indent + 2) } else { $line.Trim() }
-	}
-	return ($body -join "`n") + "`n"
+	return Get-RunBlock -Lines $step -Source "the '$script:StepName' step"
 }
 
 # A dotnet that appends each call to the log and fails a pack whose project path contains
@@ -144,13 +134,7 @@ function Test-Case {
 	$script:Count++
 	$Name = "$([System.IO.Path]::GetFileName($script:Workflow)): $Name"
 	$problem = & $Assertion
-	if ($problem) {
-		$script:Failures++
-		Write-Host "FAIL  $Name" -ForegroundColor Red
-		Write-Host "      $problem" -ForegroundColor Red
-		return
-	}
-	Write-Host "ok    $Name" -ForegroundColor Green
+	Write-CaseResult -Name $Name -Problem $problem
 }
 
 $script:OriginalPath = $env:PATH
@@ -226,9 +210,4 @@ Test-Case -Name "runs the same script as dotnet.yml's step" -Assertion {
 	}
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

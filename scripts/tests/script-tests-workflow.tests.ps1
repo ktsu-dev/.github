@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
+
 $script:Root = Join-Path $PSScriptRoot '..' '..' | Resolve-Path
 $script:WorkflowPath = Join-Path $script:Root '.github' 'workflows' 'script-tests.yml'
 $script:Failures = 0
@@ -30,14 +32,7 @@ function Test-Case {
 
 	$script:Count++
 	$problem = & $Assertion
-	if ($problem) {
-		$script:Failures++
-		Write-Host "FAIL  $Name" -ForegroundColor Red
-		Write-Host "      $problem" -ForegroundColor Red
-		return
-	}
-
-	Write-Host "ok    $Name" -ForegroundColor Green
+	Write-CaseResult -Name $Name -Problem $problem
 }
 
 # Returns the lines nested under a given trigger inside the top-level `on:` mapping, or
@@ -114,10 +109,4 @@ if ($null -ne $workflow) {
 	}
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

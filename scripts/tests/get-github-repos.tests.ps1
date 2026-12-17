@@ -22,6 +22,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
+
 $script:Script = Join-Path $PSScriptRoot '..' 'get-github-repos.ps1' | Resolve-Path
 $script:Pwsh = [System.Environment]::ProcessPath
 $script:Failures = 0
@@ -187,14 +189,7 @@ function Test-Case {
 	try {
 		$result = Invoke-GetRepos -Api $api
 		$problem = & $Assertion $result $api
-		if ($problem) {
-			$script:Failures++
-			Write-Host "FAIL  $Name" -ForegroundColor Red
-			Write-Host "      $problem" -ForegroundColor Red
-			Write-Host "      output: $($result.Output -replace "`n", "`n      ")" -ForegroundColor Red
-			return
-		}
-		Write-Host "ok    $Name" -ForegroundColor Green
+		Write-CaseResult -Name $Name -Problem $problem -Detail "output: $($result.Output)"
 	}
 	finally {
 		Stop-StubApi -Api $api
@@ -267,10 +262,4 @@ Test-Case -Name 'generated_at is the real UTC time' -Failures @{} -Assertion {
 	if ($skew -gt 5) { return "generated_at $($Matches[1]) is $([Math]::Round($skew)) minutes from UTC now" }
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

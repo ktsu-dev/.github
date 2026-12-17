@@ -21,6 +21,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
+
 $script:Docs = Join-Path $PSScriptRoot '..' '..' 'docs' | Resolve-Path
 $script:Failures = 0
 $script:Count = 0
@@ -30,14 +32,7 @@ function Test-Case {
 
 	$script:Count++
 	$problem = & $Assertion
-	if ($problem) {
-		$script:Failures++
-		Write-Host "FAIL  $Name" -ForegroundColor Red
-		Write-Host "      $problem" -ForegroundColor Red
-		return
-	}
-
-	Write-Host "ok    $Name" -ForegroundColor Green
+	Write-CaseResult -Name $Name -Problem $problem
 }
 
 # The fenced yaml block that follows the sentence introducing it, located by that sentence so
@@ -101,10 +96,4 @@ Test-Case -Name 'the caller tracks the promoted release ref' -Assertion {
 	if ($uses -notmatch 'dependabot-merge\.yml@release\s*$') { return "expected @release, got '$($uses.Trim())'" }
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

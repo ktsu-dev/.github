@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
+
 $script:Workflow = Join-Path $PSScriptRoot '..' '..' '.github' 'workflows' 'dotnet-private.yml' | Resolve-Path
 $script:Failures = 0
 $script:Count = 0
@@ -46,19 +48,7 @@ function Get-StepLines {
 
 function Get-PipelineScript {
 	$step = Get-StepLines -Name 'Run KtsuBuild CI Pipeline'
-	$start = -1
-	for ($i = 0; $i -lt $step.Count; $i++) {
-		if ($step[$i] -match '^(\s*)run: \|\s*$') { $start = $i + 1; $indent = $Matches[1].Length; break }
-	}
-	if ($start -lt 0) { throw "The pipeline step has no 'run: |' block." }
-
-	$body = @()
-	for ($i = $start; $i -lt $step.Count; $i++) {
-		$line = $step[$i]
-		if ($line.Trim() -and ($line.Length - $line.TrimStart().Length) -le $indent) { break }
-		$body += if ($line.Length -gt $indent + 2) { $line.Substring($indent + 2) } else { $line.Trim() }
-	}
-	return ($body -join "`n") + "`n"
+	return Get-RunBlock -Lines $step -Source 'the pipeline step'
 }
 
 # The step's env block, as name => expression.
@@ -146,13 +136,7 @@ function Test-Case {
 
 	$script:Count++
 	$problem = & $Assertion
-	if ($problem) {
-		$script:Failures++
-		Write-Host "FAIL  $Name" -ForegroundColor Red
-		Write-Host "      $problem" -ForegroundColor Red
-		return
-	}
-	Write-Host "ok    $Name" -ForegroundColor Green
+	Write-CaseResult -Name $Name -Problem $problem
 }
 
 function Get-RunProblem {
@@ -222,10 +206,4 @@ Test-Case 'the workflow no longer describes itself as one repository''s own' {
 	if ($text -match 'ImageGui') { return 'the workflow still names ImageGui.' }
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests
