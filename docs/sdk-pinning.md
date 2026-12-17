@@ -43,6 +43,11 @@ pushes to the default branch only if that passes, which is the same bar a merge 
 A failure leaves the repository untouched and red, which is the signal that a version needs a
 person.
 
+If the branch moves while the build runs, usually a `[bot][skip ci] Update Metadata` commit, the
+push rebases onto the new tip and tries again, up to three times. If the new commit changed a file
+the run pinned, the run fails and pushes nothing, because what it built is no longer what would
+land. `scripts/tests/update-sdks-workflow.tests.ps1` covers both ([#64]).
+
 ## The caller
 
 ```yaml
@@ -117,3 +122,4 @@ The four repositories on `ktsu.Sdk` `2.25.0` at the time of writing, and `VST` o
 what that adds up to.
 
 [`scripts/update-sdks.ps1`]: ../scripts/update-sdks.ps1
+[#64]: https://github.com/ktsu-dev/.github/issues/64

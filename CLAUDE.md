@@ -151,7 +151,9 @@ This script:
   fails when markdownlint is missing or violations remain
 - `update-sdks.ps1`: Pins every `ktsu.Sdk*` MSBuild SDK reference in a repository to one agreed
   version, so a partially applied dependency bump cannot leave a repository building against two.
-  Run by the shared `update-sdks.yml`; tested by `scripts/tests/update-sdks.tests.ps1`. See
+  Run by the shared `update-sdks.yml`; tested by `scripts/tests/update-sdks.tests.ps1`. The
+  workflow's push rebases and retries when the branch moved during the build, and fails rather
+  than push over a change to a pinned file (`scripts/tests/update-sdks-workflow.tests.ps1`). See
   [`docs/sdk-pinning.md`](./docs/sdk-pinning.md)
 - `check-release-pipelines.py`: Run by `promote-release.yml` before the `release` tag moves.
   Fails unless every pipeline `ci-shared.yml` dispatches to exists at the promoted commit.
