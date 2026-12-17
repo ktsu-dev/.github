@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
+
 $script:Workflow = Join-Path $PSScriptRoot '..' '..' '.github' 'workflows' 'ci-shared.yml' | Resolve-Path
 $script:Failures = 0
 $script:Count = 0
@@ -28,19 +30,7 @@ $script:Head = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 # The detect step is the first `run: |` block in the file.
 function Get-DetectScript {
 	$lines = Get-Content -LiteralPath $script:Workflow
-	$start = -1
-	for ($i = 0; $i -lt $lines.Count; $i++) {
-		if ($lines[$i] -match '^(\s*)run: \|\s*$') { $start = $i + 1; $indent = $Matches[1].Length; break }
-	}
-	if ($start -lt 0) { throw "No 'run: |' step in $script:Workflow." }
-
-	$body = @()
-	for ($i = $start; $i -lt $lines.Count; $i++) {
-		$line = $lines[$i]
-		if ($line.Trim() -and ($line.Length - $line.TrimStart().Length) -le $indent) { break }
-		$body += if ($line.Length -gt $indent + 2) { $line.Substring($indent + 2) } else { $line.Trim() }
-	}
-	return ($body -join "`n") + "`n"
+	return Get-RunBlock -Lines $lines -Source $script:Workflow
 }
 
 $stub = @'
