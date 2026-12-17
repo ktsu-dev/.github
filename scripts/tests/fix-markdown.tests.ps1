@@ -21,6 +21,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
+
 $script:Script = Join-Path $PSScriptRoot '..' 'fix-markdown.ps1' | Resolve-Path
 $script:Pwsh = [System.Environment]::ProcessPath
 $script:Failures = 0
@@ -179,10 +181,4 @@ Test-Case -Name 'markdownlint gets --fix and the nearest config' `
 	}
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

@@ -21,6 +21,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
+
 $script:Docs = Join-Path $PSScriptRoot '..' '..' 'docs' | Resolve-Path
 $script:Failures = 0
 $script:Count = 0
@@ -101,10 +103,4 @@ Test-Case -Name 'the caller tracks the promoted release ref' -Assertion {
 	if ($uses -notmatch 'dependabot-merge\.yml@release\s*$') { return "expected @release, got '$($uses.Trim())'" }
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

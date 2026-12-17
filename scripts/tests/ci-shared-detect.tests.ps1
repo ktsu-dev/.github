@@ -119,10 +119,4 @@ Test-Case -Name 'a pull request that adds global.json is .NET' `
 Test-Case -Name 'a pull request that removes global.json is not .NET' `
 	-GlobalJsonAt 'default' -ExpectedStack ''
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

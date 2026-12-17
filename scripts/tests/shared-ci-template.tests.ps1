@@ -23,6 +23,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
+
 $script:Doc = Join-Path $PSScriptRoot '..' '..' 'docs' 'shared-ci.md' | Resolve-Path
 $script:Failures = 0
 $script:Count = 0
@@ -123,10 +125,4 @@ Test-Case -Name 'both triggers are still declared' -Assertion {
 	if ($missing) { return "missing trigger(s): $($missing -join ', ')" }
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

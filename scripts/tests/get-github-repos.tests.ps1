@@ -22,6 +22,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
+
 $script:Script = Join-Path $PSScriptRoot '..' 'get-github-repos.ps1' | Resolve-Path
 $script:Pwsh = [System.Environment]::ProcessPath
 $script:Failures = 0
@@ -267,10 +269,4 @@ Test-Case -Name 'generated_at is the real UTC time' -Failures @{} -Assertion {
 	if ($skew -gt 5) { return "generated_at $($Matches[1]) is $([Math]::Round($skew)) minutes from UTC now" }
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

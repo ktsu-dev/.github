@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'lib' 'test-support.ps1')
+
 $script:Root = Join-Path $PSScriptRoot '..' '..' | Resolve-Path
 $script:ScriptsPath = Join-Path $script:Root 'scripts'
 $script:ClaudeMdPath = Join-Path $script:Root 'CLAUDE.md'
@@ -77,10 +79,4 @@ Test-Case -Name 'CLAUDE.md lists only scripts that exist' -Assertion {
 	}
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

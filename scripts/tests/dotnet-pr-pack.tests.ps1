@@ -216,9 +216,4 @@ Test-Case -Name "runs the same script as dotnet.yml's step" -Assertion {
 	}
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

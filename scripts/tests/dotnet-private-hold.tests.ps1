@@ -212,10 +212,4 @@ Test-Case 'the workflow no longer describes itself as one repository''s own' {
 	if ($text -match 'ImageGui') { return 'the workflow still names ImageGui.' }
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests

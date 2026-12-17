@@ -113,10 +113,4 @@ Test-Case -Name 'any other refusal still fails the job' -MergeAnswer '405' -Asse
 	if ($r.Code -eq 0) { return "a merge refused for a reason other than a moved head was reported as success." }
 }
 
-Write-Host ''
-if ($script:Failures -gt 0) {
-	Write-Host "$script:Failures of $script:Count case(s) failed." -ForegroundColor Red
-	exit 1
-}
-
-Write-Host "All $script:Count case(s) passed." -ForegroundColor Green
+Complete-Tests
