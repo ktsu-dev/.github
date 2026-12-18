@@ -45,8 +45,10 @@ person.
 
 If the branch moves while the build runs, usually a `[bot][skip ci] Update Metadata` commit, the
 push rebases onto the new tip and tries again, up to three times. If the new commit changed a file
-the run pinned, the run fails and pushes nothing, because what it built is no longer what would
-land. `scripts/tests/update-sdks-workflow.tests.ps1` covers both ([#64]).
+the run pinned, on any line and whether or not git could merge it, the run fails and pushes
+nothing, because what it built is no longer what would land ([#67]). The run's summary says the
+pins were pushed only when the whole job succeeded ([#68]).
+`scripts/tests/update-sdks-workflow.tests.ps1` covers all of these ([#64]).
 
 ## The caller
 
@@ -123,3 +125,5 @@ what that adds up to.
 
 [`scripts/update-sdks.ps1`]: ../scripts/update-sdks.ps1
 [#64]: https://github.com/ktsu-dev/.github/issues/64
+[#67]: https://github.com/ktsu-dev/.github/issues/67
+[#68]: https://github.com/ktsu-dev/.github/issues/68
