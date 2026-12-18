@@ -124,10 +124,12 @@ jobs:
       # The verification build takes up to twenty minutes, and a `[bot][skip ci] Update Metadata`
       # commit can land on the branch meanwhile. A bare push is then rejected, so the push moves
       # onto the new tip and tries again, as update-readme.yml does (ktsu-dev/.github#55, #64).
-      # Unlike there, a conflict is not resolved in this run's favour: it means a file this run
-      # pinned also changed on the branch (a Dependabot SDK bump, say), so the versions that were
-      # built and tested are no longer the ones that would land. The run fails and pushes nothing,
-      # and the next run starts from the new tip.
+      # Unlike there, a change on the branch to any file this run pinned (a Dependabot SDK bump, or
+      # a .NET SDK bump in the same global.json, say) is not merged in: the tree that was built and
+      # tested is no longer the one that would land. That is checked by file, not left to the
+      # rebase, because git merges edits to different lines of one file without a conflict and
+      # would push a pairing nobody built (ktsu-dev/.github#67). The run fails and pushes
+      # nothing, and the next run starts from the new tip.
       - name: Commit and push
         if: steps.update.outputs.changed == 'true'
         shell: pwsh
@@ -140,15 +142,28 @@ jobs:
           git commit -m $message
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+          # The commit the build ran on, and the files the pin commit changed.
+          $built = git rev-parse HEAD~1
+          $pinned = @(git diff --name-only HEAD~1 HEAD)
+
           for ($attempt = 1; $attempt -le 3; $attempt++) {
             git push origin "HEAD:$env:GITHUB_REF_NAME"
             if ($LASTEXITCODE -eq 0) { exit 0 }
 
+            git fetch origin "$env:GITHUB_REF_NAME"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $touched = @(git diff --name-only $built FETCH_HEAD -- @pinned)
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ($touched.Count -gt 0) {
+              Write-Host "::error::$env:GITHUB_REF_NAME changed a file this run pinned while it was building ($($touched -join ', ')). Nothing was pushed. The next run starts from the new tip."
+              exit 1
+            }
+
             Write-Host "Push rejected (attempt $attempt), rebasing onto origin/$env:GITHUB_REF_NAME"
-            git pull --rebase origin "$env:GITHUB_REF_NAME"
+            git rebase FETCH_HEAD
             if ($LASTEXITCODE -ne 0) {
               git rebase --abort
-              Write-Host "::error::$env:GITHUB_REF_NAME changed a file this run pinned while it was building. Nothing was pushed. The next run starts from the new tip."
+              Write-Host "::error::Could not rebase the SDK pins onto $env:GITHUB_REF_NAME. Nothing was pushed. The next run starts from the new tip."
               exit 1
             }
           }
@@ -161,11 +176,18 @@ jobs:
         shell: pwsh
         env:
           SUMMARY: ${{ steps.update.outputs.summary }}
+          CHANGED: ${{ steps.update.outputs.changed }}
+          JOB_STATUS: ${{ job.status }}
+        # `changed` is set before Restore, Build, Test and the push run, so it says only that pins
+        # were written. Whether they landed is the job's status (ktsu-dev/.github#68).
         run: |
-          if ("${{ steps.update.outputs.changed }}" -eq "true") {
+          if ($env:CHANGED -eq "true" -and $env:JOB_STATUS -eq "success") {
             "## ktsu SDKs updated`n`n$env:SUMMARY`n`nBuilt, tested, and pushed." >> $env:GITHUB_STEP_SUMMARY
           }
-          elseif ("${{ job.status }}" -eq "success") {
+          elseif ($env:CHANGED -eq "true") {
+            "## ktsu SDK update failed`n`nTried to move:`n`n$env:SUMMARY`n`nThe restore, build, tests or push failed, so nothing was pushed. See the job log." >> $env:GITHUB_STEP_SUMMARY
+          }
+          elseif ($env:JOB_STATUS -eq "success") {
             "## ktsu SDKs unchanged`n`nEvery reference was already on its target version." >> $env:GITHUB_STEP_SUMMARY
           }
           else {
