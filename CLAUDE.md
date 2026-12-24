@@ -142,6 +142,8 @@ This script:
 - On pull requests, held or not, **Validate Package** packs what a release would, so a change that
   breaks package validation fails its PR (ktsu-dev/.github#62). Its script is a copy of `dotnet.yml`'s;
   `scripts/tests/dotnet-pr-pack.tests.ps1` runs both and fails if they differ
+- Publishes nothing to Winget. Winget publishing was retired (ktsu-dev/KtsuBuild#162), and
+  `scripts/tests/no-winget.tests.ps1` keeps `ktsubuild winget` and the manifest sync out of every workflow
 
 ### Script Organization
 

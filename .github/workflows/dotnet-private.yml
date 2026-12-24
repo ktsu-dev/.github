@@ -222,8 +222,8 @@ jobs:
 
           # 'ci' writes version, release_hash and should_release itself, as it does for dotnet.yml.
           # 'build' writes none of them, so a held run supplies its own, and should_release is
-          # false so the winget and dependency-submission jobs below, which describe a release,
-          # skip.
+          # false so the security job below, which scans and submits the dependencies of a release,
+          # skips.
           if ($held) {
             Write-Host "::notice title=Release held::KTSU_RELEASE_HOLD is set on this repository, so it was built and tested and nothing was released. Delete the variable to release from main."
 
@@ -349,49 +349,6 @@ jobs:
             ./tests/**/failures/*.png
           retention-days: 7
           if-no-files-found: ignore
-
-  winget:
-    name: Update Winget Manifests
-    needs: build
-    if: needs.build.outputs.should_release == 'true'
-    runs-on: windows-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-
-    steps:
-      - name: Checkout Release Commit
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.build.outputs.release_hash }}
-          fetch-depth: 0 # Full history for better auto-detection
-
-      - name: Setup .NET SDK ${{ env.DOTNET_VERSION }}
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}.x
-
-      # PATH is not shared between jobs, so this job installs the tool for itself.
-      - name: Install KtsuBuild
-        shell: pwsh
-        run: |
-          dotnet tool install ktsu.KtsuBuild.Tool --tool-path "${{ runner.temp }}/ktsubuild"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "${{ runner.temp }}/ktsubuild" >> $env:GITHUB_PATH
-
-      - name: Update Winget Manifests
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ktsubuild winget generate --version "${{ needs.build.outputs.version }}" --workspace "${{ github.workspace }}" --verbose
-
-      - name: Upload Updated Manifests
-        uses: actions/upload-artifact@v7
-        with:
-          name: winget-manifests-${{ needs.build.outputs.version }}
-          path: winget/*.yaml
-          retention-days: 30
 
   security:
     name: Security Scanning

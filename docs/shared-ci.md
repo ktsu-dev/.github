@@ -187,8 +187,8 @@ dispatcher together therefore wants two promotions, or a throwaway tag.
 
 A private .NET repository goes to [`dotnet-private.yml`] rather than `dotnet.yml`. It builds,
 tests and releases on Windows in one job, and releases from `main` the same way: `ktsubuild ci`
-decides `should_release`, tags, packs and publishes, and the winget and dependency-submission
-jobs follow a release.
+decides `should_release`, tags, packs and publishes, and the security job (scanning and
+dependency submission) follows a release.
 
 A repository that is still being built and should not publish yet sets the repository variable
 `KTSU_RELEASE_HOLD` to `true` (Settings, Secrets and variables, Actions, Variables). A held run
